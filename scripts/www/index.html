@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卡牌收纳管理</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--line:#e6e8ec;--pri:#2563eb;--danger:#dc2626;--muted:#6b7280}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:#1f2329;font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 60px}
+  header{position:sticky;top:0;z-index:20;background:rgba(245,246,248,.94);backdrop-filter:blur(8px);padding:12px 0 10px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  h1{font-size:18px;margin:0 0 10px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input,select,button{font-family:inherit;font-size:14px}
+  input,select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;outline:none}
+  input:focus,select:focus{border-color:var(--pri)}
+  button{padding:8px 14px;border:none;border-radius:8px;background:var(--pri);color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:#1f2329;border:1px solid var(--line)}
+  button.danger{background:var(--danger)}
+  button.mini{padding:5px 9px;font-size:13px;border-radius:6px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-size:20px;margin-top:2px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .panel h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc;white-space:nowrap}
+  tbody tr:hover{background:#fafbfc}
+  .thumb{width:44px;height:60px;object-fit:cover;border-radius:6px;background:#eef1f5;display:block}
+  .pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:12px;margin:1px 2px 1px 0;background:#eef2ff;color:#3730a3;white-space:nowrap}
+  .pill.borrow{background:#fff7e6;color:#b45309}
+  .pill.type{background:#ecfdf5;color:#047857}
+  .muted{color:var(--muted);font-size:12px}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
+  .modal.hidden{display:none}
+  .dialog{background:#fff;border-radius:14px;width:min(100%,620px);padding:18px;box-shadow:0 10px 40px #0003}
+  .dialog h3{margin:0 0 14px;font-size:16px}
+  .field{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .field input{flex:1;min-width:110px}
+  .sec-title{font-size:13px;color:var(--muted);margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center}
+  .hrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .hrow select{width:96px;flex:none}
+  .hrow input{min-width:70px}
+  .hrow .grow{flex:1}
+  .hrow .num{width:86px;flex:none}
+  .hrow .lbl{width:118px;flex:none;font-size:13px}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .deck{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .deck-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .deck-head b{font-size:14px}
+  .deck-list{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+  .deck-li{display:flex;align-items:center;gap:8px}
+  .deck-li .tagwrap{display:inline-flex;gap:4px;margin-left:7px;vertical-align:middle}
+  .deck-li .tagwrap .pill{font-size:11px;padding:1px 6px}
+  .deck-li img,.deck-li .th{width:26px;height:36px;object-fit:cover;border-radius:4px;background:#e2e8f0;flex:none;display:block}
+  .deck-grid .th{width:46px;height:64px;border-radius:3px;display:block;background:#e2e8f0;border:1px dashed #cbd5e1;box-sizing:border-box}
+  .deck-grid{display:grid;grid-template-columns:repeat(10,46px);gap:3px;margin-top:9px;padding-bottom:2px;overflow-x:auto}
+  .deck-grid img{width:46px;height:64px;object-fit:cover;border-radius:3px;background:#eef1f5;display:block}
+  .over-limit{color:#dc2626}
+  .usage-box{display:flex;flex-direction:column;gap:2px;margin-top:4px;align-items:flex-start}
+  .usage{font-size:12px;color:#374151;background:#f3f4f6;border-radius:4px;padding:1px 6px;max-width:240px;overflow-wrap:anywhere}
+  .c-黄{background:#fef9c3;color:#a16207}
+  .c-绿{background:#dcfce7;color:#15803d}
+  .c-红{background:#fee2e2;color:#b91c1c}
+  .c-蓝{background:#dbeafe;color:#1d4ed8}
+  .pill.proxy{background:#ffedd5;color:#c2410c}
+  .pill.miss{background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1}
+  .pill.imp{background:#e0e7ff;color:#4338ca}
+  textarea{font-family:inherit;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:8px;resize:vertical;outline:none;width:100%}
+  textarea:focus{border-color:var(--pri)}
+  .check{display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;padding:2px 0 8px}
+  .check input{width:auto;margin:0}
+  .deck-stats{display:flex;flex-direction:column;gap:5px;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)}
+  .deck-stats .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .deck-stats .sk{font-size:12px;color:var(--muted);width:30px;flex:none}
+  .sp{font-size:12px;padding:1px 8px;border-radius:999px;background:#f3f4f6;color:#374151;white-space:nowrap}
+  .sp b{font-weight:600;margin-left:3px}
+  .empty{color:var(--muted);padding:18px 0;text-align:center}
+  .tag{font-size:12px;color:var(--muted)}
+  .pill.rar{background:#f3e8ff;color:#7e22ce}
+  .filters{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+  .frow{display:flex;gap:8px;align-items:flex-start;padding:5px 0}
+  .frow.head{justify-content:space-between;align-items:center;padding:0 0 8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .flabel{font-size:12px;color:var(--muted);width:44px;flex:none;padding-top:4px}
+  .hrow{position:relative}
+  .sg{position:absolute;z-index:30;top:calc(100% + 3px);left:0;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 10px 24px rgba(15,23,42,.14);max-height:148px;overflow:auto;display:none;min-width:170px;padding:3px}
+  .sg.on{display:block}
+  .sg .it{display:flex;gap:6px;align-items:center;padding:5px 8px;font-size:12px;border-radius:5px;cursor:pointer;white-space:nowrap}
+  .sg .it b{font-weight:600;color:#0f172a}
+  .sg .it i{font-style:normal;color:#94a3b8}
+  .sg .it.cur,.sg .it:hover{background:#eff6ff}
+  .sg .hd{font-size:11px;color:#94a3b8;padding:4px 8px 2px}
+  .sleeve-thumb{width:46px;height:64px;box-sizing:border-box;object-fit:cover;border-radius:5px;border:1px solid #e5e9f0;background:#fff;cursor:zoom-in;flex:none;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+  .sleeve-thumb:hover{outline:2px solid #bfdbfe}
+  .sleeve-preview{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid #e5e9f0;background:#fff}
+  .imgview{position:fixed;inset:0;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;z-index:99;cursor:zoom-out}
+  .imgview img{max-width:80vw;max-height:80vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.4);background:#fff}
+  .fselect{padding:5px 9px;font-size:12px;border:1px solid #e5e9f0;border-radius:8px;background:#fff;color:#334155;min-width:150px;max-width:280px}
+  .fselect:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+  .chip{padding:3px 10px;border:1px solid var(--line);background:#fff;color:#374151;border-radius:99px;font-size:12px;cursor:pointer;line-height:18px}
+  .chip:hover{border-color:#b9c6dc}
+  .chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+  .fempty{font-size:12px;color:var(--muted);padding-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>卡牌收纳管理</h1>
+    <div class="toolbar">
+      <button id="btnAddCard">新增卡牌</button>
+      <button id="btnAddDeck" class="ghost">新建卡组</button>
+      <button id="btnExport" class="ghost">导出备份</button>
+      <button id="btnImport" class="ghost">导入备份</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+      <input id="search" placeholder="搜索卡名" style="flex:1;min-width:160px">
+    </div>
+  </header>
+
+  <div class="filters">
+    <div class="frow head">
+      <span class="muted" id="filterHint">筛选（同组内多选＝任一命中）</span>
+      <button class="ghost mini" id="btnClearFilter">清除筛选</button>
+    </div>
+    <div class="frow"><span class="flabel">持有</span><div class="chips" id="chipHold"></div></div>
+    <div class="frow"><span class="flabel">种类</span><div class="chips" id="chipType"></div></div>
+    <div class="frow"><span class="flabel">等级</span><div class="chips" id="chipLevel"></div></div>
+    <div class="frow"><span class="flabel">费用</span><div class="chips" id="chipCost"></div></div>
+    <div class="frow"><span class="flabel">颜色</span><div class="chips" id="chipColor"></div></div>
+    <div class="frow"><span class="flabel">罕贵</span><div class="chips" id="chipRarity"></div></div>
+    <div class="frow"><span class="flabel">持有人</span><div class="chips" id="chipOwner"></div></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="panel">
+    <h2>
+      <span>卡牌仓库</span>
+      <span class="muted" id="cardCount"></span>
+      <span style="margin-left:auto;display:flex;align-items:center;gap:8px">
+        <select id="selSeries" class="fselect" style="min-width:130px;max-width:190px"></select>
+        <span class="muted" style="font-size:12px">排序</span>
+        <select id="cardSort" style="padding:5px 8px;font-size:12px;border:1px solid #e5e9f0;border-radius:7px;background:#fff">
+          <option value="series">按系列</option>
+          <option value="abbr">按缩写</option>
+          <option value="name">按卡名</option>
+          <option value="level">按等级</option>
+          <option value="cost">按费用</option>
+          <option value="color">按颜色</option>
+        </select>
+        <button class="ghost mini" id="btnSortDesc">倒序</button>
+      </span>
+    </h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>图</th><th>名称</th><th>编号</th><th>等级</th><th>费用</th><th>库存明细</th><th>去向（已入组）</th><th>操作</th></tr>
+        </thead>
+        <tbody id="cardBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>
+      <span>卡组</span>
+      <span style="display:flex;gap:8px;align-items:center">
+        <select id="selDeckSeries" class="fselect" style="min-width:130px;max-width:190px"></select>
+        <button class="ghost mini" id="btnImportDeck">导入卡组</button>
+        <button class="ghost mini" id="btnDeckView">图片模式</button>
+        <span class="muted" id="deckCount"></span>
+      </span>
+    </h2>
+    <div class="toolbar" style="margin-bottom:10px">
+      <input id="deckSearch" placeholder="搜索卡组名 / 持有人 / 联动人" style="flex:1;min-width:200px">
+    </div>
+    <div class="filters" style="margin-bottom:12px">
+      <div class="frow"><span class="flabel">持有人</span><div class="chips" id="chipDeckHolder"></div></div>
+      <div class="frow"><span class="flabel">高潮</span><div class="chips" id="chipDeckClimax"></div></div>
+      <div class="frow"><span class="flabel">类型</span><div class="chips" id="chipDeckImp"></div></div>
+      <div class="frow"><span class="flabel">打印</span><div class="chips" id="chipDeckProxy"></div></div>
+      <div class="frow"><span class="flabel">持有</span><div class="chips" id="chipDeckMiss"></div></div>
+      <div class="frow" style="justify-content:space-between;align-items:center;padding-top:2px">
+        <span class="muted" id="deckFilterHint"></span>
+        <button class="ghost mini" id="btnClearDeckFilter">清除筛选</button>
+      </div>
+    </div>
+    <div id="deckBox"></div>
+  </div>
+</div>
+
+<!-- 卡牌编辑弹窗 -->
+<div class="modal hidden" id="cardModal">
+  <div class="dialog">
+    <h3 id="cardModalTitle">新增卡牌</h3>
+    <div class="field">
+      <label class="tag"><span>卡图</span><br><input type="file" id="cardImg" accept="image/*" style="border:none;padding:0"></label>
+    </div>
+    <div class="field">
+      <input id="cName" placeholder="卡牌名称">
+      <input id="cNo" placeholder="编号">
+    </div>
+    <div class="field">
+      <select id="cType" style="flex:1;min-width:110px">
+        <option value="角色卡">角色卡</option>
+        <option value="高潮卡">高潮卡</option>
+        <option value="事件卡">事件卡</option>
+      </select>
+      <select id="cColor" style="flex:1;min-width:100px">
+        <option value="黄">黄</option>
+        <option value="绿">绿</option>
+        <option value="红">红</option>
+        <option value="蓝">蓝</option>
+      </select>
+    </div>
+    <div class="field" id="climaxRow" style="display:none">
+      <select id="cClimaxType" style="flex:1"></select>
+    </div>
+    <div class="field">
+      <input id="cLevel" placeholder="等级">
+      <input id="cCost" placeholder="费用">
+    </div>
+    <div class="muted" id="climaxTip" style="display:none;margin:-4px 0 8px">高潮卡没有等级和费用（这两项会自动禁用），颜色照常选择</div>
+    <label class="check"><input type="checkbox" id="cProxy"><span>打印卡（非原版，可勾选标记）</span></label>
+    <label class="check"><input type="checkbox" id="cMissing"><span>未持有（还没到手，可先记在卡组里）</span></label>
+    <div class="sec-title">
+      <span>系列 + 缩写（可加多个，同一张卡可以同时属于两个系列）</span>
+      <button class="ghost mini" id="btnAddSeries">+ 加系列</button>
+    </div>
+    <div id="seriesBox"></div>
+
+    <div class="field">
+      <input id="cRarity" placeholder="罕贵度（如 UR / SR / N）">
+    </div>
+
+    <div class="sec-title">
+      <span>持有批次（同一张卡可以有多条，不同持有人分开记）</span>
+      <button class="ghost mini" id="btnAddHolding">+ 加一批</button>
+    </div>
+    <div id="holdingsBox"></div>
+
+    <div class="actions">
+      <button class="ghost" id="closeCardModal">取消</button>
+      <button id="saveCard">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 分配卡组弹窗 -->
+<div class="modal hidden" id="assignModal">
+  <div class="dialog">
+    <h3 id="assignTitle">分配到卡组</h3>
+    <div class="field">
+      <select id="assignDeck" style="flex:1"></select>
+    </div>
+    <div class="muted" id="assignLimit" style="margin:2px 0 10px;line-height:1.7"></div>
+    <div class="sec-title"><span>按持有人批次填写要放进这个卡组的数量</span></div>
+    <div id="assignRows"></div>
+    <div class="actions">
+      <button class="ghost" id="closeAssignModal">取消</button>
+      <button id="saveAssign">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导入卡组弹窗 -->
+<div class="modal hidden" id="importDeckModal">
+  <div class="dialog">
+    <h3>导入卡组</h3>
+    <div class="muted" style="margin-bottom:10px;line-height:1.8">
+      粘贴分享来的卡组文本，每行一张「编号_罕贵度」。<br>
+      匹配规则：<b>编号 + 罕贵度都要一致</b>才算同一张卡；编号相同但罕贵度不同，视为另一张卡（标为「未持有」）。<br>
+      卡池里<b>已有</b>的卡：直接调用它的图片、等级、颜色等资料，不新增、不改动你的库存。<br>
+      卡池里<b>没有</b>的卡：会在你的卡池里<b>新建一张并标记「未持有」</b>，方便你之后补全等级、费用等资料。
+    </div>
+    <div class="field" style="flex-direction:column;align-items:stretch;gap:8px">
+      <textarea id="importDeckText" rows="8" placeholder="A1_SR&#10;A1_SR&#10;B2_N"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="ghost mini" id="btnPreviewImportDeck">解析预览</button>
+      </div>
+    </div>
+    <div class="muted" id="importDeckInfo" style="margin:8px 0;line-height:1.8"></div>
+    <div class="actions">
+      <button class="ghost" id="closeImportDeckModal">取消</button>
+      <button id="saveImportDeck">导入卡组</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导入备份弹窗 -->
+<div class="modal hidden" id="importModal">
+  <div class="dialog">
+    <h3>导入备份</h3>
+    <div id="importInfo" class="muted" style="white-space:pre-line;line-height:1.8;margin-bottom:12px"></div>
+    <div class="muted" style="line-height:1.8;margin-bottom:16px">
+      <b>合并导入</b>：同 ID 的记录用文件内容覆盖，本地独有的卡牌和卡组保留。<br>
+      <b>覆盖导入</b>：先清空本地全部数据，再完全使用文件内容。
+    </div>
+    <div class="actions" style="flex-wrap:wrap">
+      <button class="ghost" id="cancelImport">取消</button>
+      <button class="ghost" id="replaceImport">覆盖导入</button>
+      <button id="mergeImport">合并导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新建 / 编辑卡组弹窗 -->
+<div class="modal hidden" id="deckModal">
+  <div class="dialog">
+    <h3 id="deckModalTitle">新建卡组</h3>
+
+    <div class="sec-title">
+      <span>高潮配置（1~8 种，数字＝每种几张）</span>
+      <button class="ghost mini" id="btnAddClimax">+ 加一种</button>
+    </div>
+    <div id="climaxBox"></div>
+
+    <div class="sec-title"><span>系列 / 缩写（用于卡组排序）</span></div>
+    <div class="field">
+      <input id="deckSeries" placeholder="系列 / 卡包">
+      <input id="deckAbbr" placeholder="缩写（如 WX）" style="max-width:160px">
+    </div>
+
+    <div class="sec-title"><span>卡套图（可选，会显示成卡组信息里的一个小方块）</span></div>
+    <div class="field" style="align-items:center;gap:10px">
+      <input type="file" id="deckSleeveFile" accept="image/*" style="border:none;padding:0;flex:1">
+      <img id="deckSleevePreview" class="sleeve-preview hidden" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="">
+      <button class="ghost mini" id="btnClearSleeve" type="button">清除</button>
+    </div>
+
+    <div class="sec-title"><span>持有人</span></div>
+    <div class="field"><input id="deckHolder" placeholder="持有人姓名"></div>
+
+    <div class="sec-title"><span>联动人名称（多个用 + 分隔）</span></div>
+    <div class="field"><input id="deckLinks" placeholder="例如：福利连+勇者"></div>
+
+    <div class="sec-title"><span>卡组名（按配置自动生成，可手动改）</span></div>
+    <div class="field"><input id="deckName" placeholder="例如：5机会3发现(福利连+勇者)"></div>
+
+    <div class="actions">
+      <button class="ghost" id="closeDeckModal">取消</button>
+      <button id="saveDeck">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== 基础：IndexedDB ========== */
+const DB_NAME = "CardStorageDB";
+const DB_VER = 2;
+let db = null;
+let seq = 0;
+
+function genId(){
+  seq = (seq + 1) % 1000;
+  return Date.now().toString(36) + seq.toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function openDB(){
+  return new Promise((res, rej)=>{
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e=>{
+      const d = e.target.result;
+      ["cards","decks","deckCards","holdings"].forEach(s=>{
+        if(!d.objectStoreNames.contains(s)) d.createObjectStore(s, {keyPath:"id"});
+      });
+      // 旧版把 total/ownerType 存在 cards 上，这里迁移成 holdings 批次
+      if(!d.objectStoreNames.contains("holdings")) return;
+      const cardsStore = e.target.transaction.objectStore("cards");
+      const holdStore = e.target.transaction.objectStore("holdings");
+      const cur = cardsStore.openCursor();
+      cur.onsuccess = ev=>{
+        const c = ev.target.result;
+        if(!c) return;
+        const v = c.value;
+        if(v.total !== undefined){
+          const qty = Number(v.total) || 0;
+          if(qty > 0){
+            holdStore.put({
+              id: genId(), cardId: v.id, qty,
+              ownerType: v.ownerType || "own",
+              ownerName: v.ownerName || ""
+            });
+          }
+          delete v.total; delete v.ownerType; delete v.ownerName;
+          c.update(v);
+        }
+        c.continue();
+      };
+    };
+    req.onsuccess = e=>{ db = e.target.result; res(db); };
+    req.onerror = e=>rej(e.target.error);
+  });
+}
+
+function dbAll(store){
+  return new Promise((res, rej)=>{
+    const r = db.transaction(store, "readonly").objectStore(store).getAll();
+    r.onsuccess = ()=>res(r.result);
+    r.onerror = ()=>rej(r.error);
+  });
+}
+function dbPut(store, val){
+  return new Promise((res, rej)=>{
+    const r = db.transaction(store, "readwrite").objectStore(store).put(val);
+    r.onsuccess = ()=>res(val);
+    r.onerror = ()=>rej(r.error);
+  });
+}
+function dbDel(store, id){
+  return new Promise((res, rej)=>{
+    const r = db.transaction(store, "readwrite").objectStore(store).delete(id);
+    r.onsuccess = ()=>res();
+    r.onerror = ()=>rej(r.error);
+  });
+}
+
+/* ========== 全局状态 ========== */
+const state = { cards:[], holdings:[], decks:[], deckCards:[] };
+const filter = { hold:new Set(), type:new Set(), level:new Set(), cost:new Set(), color:new Set(), series:new Set(), rarity:new Set(), owner:new Set() };
+const HOLD_OPTS = ["未持有", "已持有"];
+const COLORS = ["黄", "绿", "红", "蓝"];
+const CLIMAX_TYPES = ["门","抽取","返回","待机","选择","回归","射击","宝物","储备","双魂","机会","发现","聚焦","回复"];
+// 潮种类 → 固定颜色；双魂四色都有，留空表示可自由选
+const CLIMAX_COLOR = {
+  "门":"蓝", "抽取":"蓝",
+  "返回":"黄", "射击":"黄", "机会":"黄", "聚焦":"黄", "选择":"黄",
+  "回归":"红", "待机":"红", "发现":"红",
+  "宝物":"绿", "储备":"绿", "回复":"绿",
+  "双魂":""
+};
+let editingCardId = null;
+let assignCardId = null;
+let tempImg = null;
+let keepImg = null;
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+function holderName(h){
+  const n = String(h.ownerName || "").trim();
+  if(n) return n;
+  return h.ownerType === "borrowed" ? "未填" : "我";
+}
+
+async function loadAll(){
+  state.cards = await dbAll("cards");
+  state.holdings = await dbAll("holdings");
+  state.decks = await dbAll("decks");
+  state.deckCards = await dbAll("deckCards");
+}
+
+/* ========== 渲染 ========== */
+function holdingsOf(cardId){
+  return state.holdings.filter(h=>h.cardId === cardId);
+}
+function cardTotal(cardId){
+  return holdingsOf(cardId).reduce((s,h)=>s + (Number(h.qty)||0), 0);
+}
+function cardAssigned(cardId){
+  return state.deckCards.filter(dc=>dc.cardId === cardId).reduce((s,d)=>s + (Number(d.count)||0), 0);
+}
+
+/* ========== 筛选相关 ========== */
+function ownerKey(h){
+  return "holder:" + holderName(h);
+}
+function ownerKeyLabel(key){
+  return key.slice(7) || "未填";
+}
+function holdingMatches(h){
+  if(!filter.owner.size) return true;
+  return filter.owner.has(ownerKey(h));
+}
+function distinctVals(arr){
+  const seen = new Set();
+  const out = [];
+  arr.forEach(v=>{
+    const s = String(v == null ? "" : v).trim();
+    if(!s || seen.has(s)) return;
+    seen.add(s);
+    out.push(s);
+  });
+  return out;
+}
+function sortVals(arr){
+  return arr.slice().sort((a,b)=>{
+    const na = parseFloat(a), nb = parseFloat(b);
+    if(!isNaN(na) && !isNaN(nb) && String(na) === a && String(nb) === b) return na - nb;
+    return String(a).localeCompare(String(b), "zh");
+  });
+}
+function pruneSet(set, values){
+  Array.from(set).forEach(v=>{ if(!values.includes(v)) set.delete(v); });
+}
+
+// 当前筛选命中的卡牌集合（统计与列表共用）
+function computeList(){
+  const kw = (document.getElementById("search").value || "").trim().toLowerCase();
+  const out = [];
+  state.cards.forEach(c=>{
+    if(kw && !String(c.name || "").toLowerCase().includes(kw)) return;
+    if(filter.hold.size){
+      const miss = !!c.isMissing;
+      if(filter.hold.has("未持有") && !miss) return;
+      if(filter.hold.has("已持有") && miss) return;
+    }
+    if(filter.type.size && !filter.type.has(String(c.cardType || "").trim())) return;
+    if(filter.level.size && !filter.level.has(String(c.level || "").trim())) return;
+    if(filter.cost.size && !filter.cost.has(String(c.cost || "").trim())) return;
+    if(filter.color.size && !filter.color.has(String(c.color || "").trim())) return;
+    if(filter.series.size && !seriesEntries(c).some(e=>filter.series.has(e.name))) return;
+    if(filter.rarity.size && !filter.rarity.has(String(c.rarity || "").trim())) return;
+
+    const hsAll = holdingsOf(c.id);
+    const hs = filter.owner.size ? hsAll.filter(holdingMatches) : hsAll;
+    if(filter.owner.size && !hs.length) return;
+
+    const ids = new Set(hs.map(h=>h.id));
+    const total = hs.reduce((s,h)=>s + (Number(h.qty)||0), 0);
+    const related = state.deckCards.filter(dc=>ids.has(dc.holdingId));
+    const used = related.reduce((s,d)=>s + (Number(d.count)||0), 0);
+    const usage = new Map();
+    related.forEach(dc=>{
+      usage.set(dc.deckId, (usage.get(dc.deckId) || 0) + (Number(dc.count)||0));
+    });
+    out.push({ card:c, hs, total, used, usage });
+  });
+  out.sort(cardComparator());
+  return out;
+}
+
+const cardSortEl = ()=>document.getElementById("cardSort");
+function cardSortMode(){ return (cardSortEl() && cardSortEl().value) || "series"; }
+function cardSortDesc(){ return localStorage.getItem("cardSortDesc") === "1"; }
+
+function numVal(v){ const n = Number(String(v == null ? "" : v).trim()); return isFinite(n) && String(v).trim() !== "" ? n : null; }
+
+function cardComparator(){
+  const mode = cardSortMode();
+  const dir = cardSortDesc() ? -1 : 1;
+
+  // 字符串比较：空值永远排最后，其余按方向
+  const cmpStr = (a, b)=>{
+    if(a === b) return 0;
+    if(!a) return 1;
+    if(!b) return -1;
+    return sortColl.compare(a, b) * dir;
+  };
+  // 数字比较：空值永远排最后
+  const cmpNum = (a, b)=>{
+    if(a === b) return 0;
+    if(a === null) return 1;
+    if(b === null) return -1;
+    return (a - b) * dir;
+  };
+
+  const firstSeries = c=>(seriesEntries(c)[0] || {});
+  const seriesName = c=>String((firstSeries(c).name) || "").trim();
+  const seriesAbbr = c=>String((firstSeries(c).abbr) || "").trim();
+  const noOf = c=>String(c.no || "").trim();
+  const nameOf = c=>String(c.name || "").trim();
+
+  if(mode === "series"){
+    return (a, b)=>
+      cmpStr(seriesName(a.card), seriesName(b.card)) ||
+      cmpStr(seriesAbbr(a.card), seriesAbbr(b.card)) ||
+      cmpStr(noOf(a.card), noOf(b.card)) ||
+      cmpStr(nameOf(a.card), nameOf(b.card));
+  }
+  if(mode === "abbr"){
+    return (a, b)=>
+      cmpStr(seriesAbbr(a.card), seriesAbbr(b.card)) ||
+      cmpStr(seriesName(a.card), seriesName(b.card)) ||
+      cmpStr(noOf(a.card), noOf(b.card)) ||
+      cmpStr(nameOf(a.card), nameOf(b.card));
+  }
+  if(mode === "color"){
+    const ci = c=>{
+      const v = String(c.color || "").trim();
+      const k = COLORS.indexOf(v);
+      return k < 0 ? null : k;
+    };
+    return (a, b)=>
+      cmpNum(ci(a.card), ci(b.card)) ||
+      cmpStr(nameOf(a.card), nameOf(b.card));
+  }
+  if(mode === "no"){
+    return (a, b)=>{
+      const na = String(a.card.no || "").trim(), nb = String(b.card.no || "").trim();
+      if(na !== nb){ if(!na) return 1; if(!nb) return -1; return sortColl.compare(na, nb); }
+      return sortColl.compare(String(a.card.name || ""), String(b.card.name || ""));
+    };
+  }
+  if(mode === "name"){
+    return (a, b)=>cmpStr(nameOf(a.card), nameOf(b.card));
+  }
+  if(mode === "level" || mode === "cost"){
+    return (a, b)=>
+      cmpNum(numVal(a.card[mode]), numVal(b.card[mode])) ||
+      cmpStr(nameOf(a.card), nameOf(b.card));
+  }
+  return bySeriesNo;
+}
+
+// 系列统一读成 [{name, abbr}]，兼容旧的字符串 / 单缩写写法
+function seriesEntries(card){
+  const raw = (card && card.series);
+  const arr = Array.isArray(raw) ? raw : String(raw || "").split(/[\/|,，、]+/);
+  const out = arr.map(x=>{
+    if(x && typeof x === "object") return { name: String(x.name || "").trim(), abbr: String(x.abbr || "").trim() };
+    return { name: String(x || "").trim(), abbr: "" };
+  }).filter(e=>e.name);
+  // 旧数据：卡上只有一个 abbr 字段，补给第一条系列
+  const legacy = String((card && card.abbr) || "").trim();
+  if(legacy && out.length && !out.some(e=>e.abbr)) out[0].abbr = legacy;
+  return out;
+}
+
+// 单条系列的展示文本：系列名 · 缩写
+function seriesLabel(e){
+  return e.abbr ? `${e.name} · ${e.abbr}` : e.name;
+}
+
+// 排序：先系列名，再编号（同系列按编号，数字自然序）
+const sortColl = new Intl.Collator("zh-Hans-CN", { numeric:true, sensitivity:"base" });
+function bySeriesNo(a, b){
+  const dir = cardSortDesc() ? -1 : 1;
+  const sa = (seriesEntries(a.card)[0] || {}).name || "";
+  const sb = (seriesEntries(b.card)[0] || {}).name || "";
+  if(sa !== sb){
+    if(!sa) return 1;
+    if(!sb) return -1;
+    return sortColl.compare(sa, sb);
+  }
+  const na = String(a.card.no || "").trim();
+  const nb = String(b.card.no || "").trim();
+  if(na !== nb){
+    if(!na) return 1;
+    if(!nb) return -1;
+    return sortColl.compare(na, nb);
+  }
+  return sortColl.compare(String(a.card.name || ""), String(b.card.name || ""));
+}
+
+function renderStats(){
+  const list = computeList();
+  const totalCards = list.reduce((s,i)=>s + i.total, 0);
+  const holderKeys = new Set();
+  list.forEach(i=>i.hs.forEach(h=>holderKeys.add(ownerKey(h))));
+  const assigned = list.reduce((s,i)=>s + i.used, 0);
+  const filtered = filter.hold.size || filter.type.size || filter.level.size || filter.cost.size || filter.color.size || filter.series.size ||
+                   filter.rarity.size || filter.owner.size ||
+                   (document.getElementById("search").value || "").trim();
+  const data = [
+    [filtered ? "当前筛选 · 种类" : "卡牌种类", list.length],
+    [filtered ? "当前筛选 · 张数" : "总张数", totalCards],
+    ["持有人", holderKeys.size],
+    ["已放进卡组", assigned],
+    ["卡组数量", state.decks.length]
+  ];
+  document.getElementById("stats").innerHTML = data.map(([k,v])=>
+    `<div class="stat"><span class="muted">${k}</span><b>${v}</b></div>`
+  ).join("");
+}
+
+// 单选下拉填充：第一项「全部系列」
+function renderSeriesSelect(elId, values, set, onChange){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  const cur = set.size ? Array.from(set)[0] : "";
+  el.innerHTML = `<option value="">全部系列</option>` +
+    values.map(v=>`<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
+  el.onchange = ()=>{
+    set.clear();
+    if(el.value) set.add(el.value);
+    if(onChange) onChange();
+  };
+}
+
+function renderChips(elId, values, set, labelFn, onChange){
+  const el = document.getElementById(elId);
+  el.innerHTML = "";
+  if(!values.length){
+    el.innerHTML = `<span class="fempty">暂无数据</span>`;
+    return;
+  }
+  values.forEach(v=>{
+    const b = document.createElement("button");
+    b.className = "chip" + (set.has(v) ? " on" : "");
+    b.textContent = labelFn ? labelFn(v) : v;
+    b.onclick = ()=>{
+      if(set.has(v)) set.delete(v); else set.add(v);
+      if(onChange) onChange();
+      else { renderFilters(); renderStats(); renderCards(); }
+    };
+    el.appendChild(b);
+  });
+}
+
+function renderFilters(){
+  const TYPES = ["角色卡", "高潮卡", "事件卡"];
+  const typeVals = TYPES.filter(t=>state.cards.some(c=>String(c.cardType || "").trim() === t));
+  const levelVals = sortVals(distinctVals(state.cards.map(c=>c.level)));
+  const costVals = sortVals(distinctVals(state.cards.map(c=>c.cost)));
+  const colorVals = COLORS.filter(c=>state.cards.some(x=>String(x.color || "").trim() === c));
+  const seriesVals = sortVals(Array.from(new Set(state.cards.flatMap(c=>seriesEntries(c).map(e=>e.name)))));
+  const rarityVals = sortVals(distinctVals(state.cards.map(c=>c.rarity)));
+
+  const ownerMap = new Map();
+  state.holdings.forEach(h=>{
+    const k = ownerKey(h);
+    if(!ownerMap.has(k)) ownerMap.set(k, ownerKeyLabel(k));
+  });
+  const ownerKeys = Array.from(ownerMap.keys()).sort((a,b)=>a.localeCompare(b, "zh"));
+
+  pruneSet(filter.type, typeVals);
+  pruneSet(filter.level, levelVals);
+  pruneSet(filter.cost, costVals);
+  pruneSet(filter.color, colorVals);
+  pruneSet(filter.series, seriesVals);
+  pruneSet(filter.rarity, rarityVals);
+  pruneSet(filter.owner, ownerKeys);
+
+  renderChips("chipHold", HOLD_OPTS, filter.hold);
+  renderChips("chipType", typeVals, filter.type);
+  renderChips("chipLevel", levelVals, filter.level, v=>"Lv " + v);
+  renderChips("chipCost", costVals, filter.cost, v=>v + " 费");
+  renderChips("chipColor", colorVals, filter.color);
+  renderSeriesSelect("selSeries", seriesVals, filter.series, ()=>{ renderFilters(); renderStats(); renderCards(); });
+  renderChips("chipRarity", rarityVals, filter.rarity);
+  renderChips("chipOwner", ownerKeys, filter.owner, k=>ownerMap.get(k));
+
+  const active = filter.hold.size + filter.type.size + filter.level.size + filter.cost.size + filter.color.size + filter.series.size + filter.rarity.size + filter.owner.size;
+  document.getElementById("filterHint").textContent = active
+    ? `已选 ${active} 个条件（同组内多选＝任一命中）`
+    : "筛选（同组内多选＝任一命中）";
+}
+
+function renderCards(){
+  const body = document.getElementById("cardBody");
+  body.innerHTML = "";
+  const list = computeList();
+  document.getElementById("cardCount").textContent = "共 " + list.length + " 种";
+
+  if(!list.length){
+    const hasData = state.cards.length > 0;
+    body.innerHTML = `<tr><td colspan="8"><div class="empty"><span>${
+      hasData ? "没有符合筛选条件的卡牌" : "还没有卡牌，点「新增卡牌」开始录入"
+    }</span></div></td></tr>`;
+    return;
+  }
+
+  list.forEach(({ card:c, hs, total, used, usage })=>{
+    const detail = hs.length
+      ? hs.map(h=>`<span class="pill">${esc(holderName(h))} ×${h.qty}</span>`).join("")
+      : `<span class="muted">无库存</span>`;
+
+    const sub = seriesEntries(c).map(e=>esc(seriesLabel(e))).join(" / ");
+    const typeLabel = (c.cardType === "高潮卡" && c.climaxType) ? (c.climaxType + "高潮卡") : c.cardType;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><img class="thumb" src="${c.img || ''}" alt=""></td>
+      <td>
+        <span>${esc(c.name)}</span>
+        ${c.isMissing ? `<span class="pill miss">未持有</span>` : ""}
+        ${c.color ? `<span class="pill c-${esc(c.color)}">${esc(c.color)}</span>` : ""}
+        ${typeLabel ? `<span class="pill type">${esc(typeLabel)}</span>` : ""}
+        ${c.rarity ? `<span class="pill rar">${esc(c.rarity)}</span>` : ""}
+        ${c.isProxy ? `<span class="pill proxy">打印</span>` : ""}
+        ${sub ? `<div class="muted">${sub}</div>` : ""}
+      </td>
+      <td><span>${esc(c.no)}</span></td>
+      <td><span>${esc(c.level)}</span></td>
+      <td><span>${esc(c.cost)}</span></td>
+      <td><span><b>${total}</b> 张</span><div>${detail}</div></td>
+      <td>
+        <span>${used} / ${total}</span>
+        ${used > 0 ? `<div class="usage-box">${
+          Array.from(usage.entries()).map(([deckId, cnt])=>{
+            const deck = state.decks.find(d=>d.id === deckId);
+            return `<span class="usage">${esc(deck ? deck.name : "已删除卡组")} ×${cnt}</span>`;
+          }).join("")
+        }</div>` : `<div class="muted" style="margin-top:4px">未入组</div>`}
+      </td>
+      <td style="white-space:nowrap">
+        <button class="ghost mini" data-act="assign" data-id="${c.id}">放卡组</button>
+        <button class="ghost mini" data-act="edit" data-id="${c.id}">编辑</button>
+        <button class="danger mini" data-act="del" data-id="${c.id}">删除</button>
+      </td>`;
+    body.appendChild(tr);
+  });
+}
+
+// 卡组里的某一条记录对应哪张卡：卡池优先，缺卡用记录里的快照
+function resolveCard(it){
+  let card = it.cardId ? state.cards.find(c=>c.id === it.cardId) : null;
+  if(!card && it.snapshot && it.snapshot.no){
+    const no = String(it.snapshot.no).trim();
+    const rar = String(it.snapshot.rarity || "").trim();
+    card = state.cards.find(c=>String(c.no || "").trim() === no &&
+      (rar ? String(c.rarity || "").trim() === rar : true)) || null;
+  }
+  if(card) return card;
+  const s = it.snapshot || {};
+  return {
+    id: it.cardId || "",
+    name: s.name || it.cardName || "未知卡牌",
+    no: s.no || "",
+    rarity: s.rarity || "",
+    level: s.level || "",
+    cost: s.cost || "",
+    color: s.color || "",
+    cardType: s.cardType || "",
+    climaxType: s.climaxType || "",
+    series: Array.isArray(s.series) ? s.series : String(s.series || "").split(/[\/|,，、]+/).filter(Boolean),
+    img: s.img || "",
+    isProxy: false,
+    isMissing: true
+  };
+}
+
+function cardLevelNum(c){
+  const n = parseFloat(c.level);
+  return isNaN(n) ? 999 : n;
+}
+
+// 展开成单张：按等级升序，高潮卡固定排最后
+function deckSequence(items){
+  const arr = [];
+  items.forEach(it=>{
+    const card = resolveCard(it);
+    const n = Math.max(0, Number(it.count) || 0);
+    for(let i = 0; i < n; i++) arr.push(card);
+  });
+  const isClimax = c=>String(c.cardType || "") === "高潮卡";
+  const normal = arr.filter(c=>!isClimax(c)).sort((a,b)=>cardLevelNum(a) - cardLevelNum(b));
+  const climax = arr.filter(isClimax);
+  return normal.concat(climax);
+}
+
+// 文字模式按卡聚合，同样等级升序、高潮最后
+function groupDeckItems(items){
+  const map = new Map();
+  items.forEach(it=>{
+    const card = resolveCard(it);
+    const key = it.cardId || ("snap:" + (it.id || it.cardName));
+    if(!map.has(key)) map.set(key, { card, arr: [] });
+    map.get(key).arr.push(it);
+  });
+  const list = Array.from(map.values());
+  const isClimax = x=>String(x.card.cardType || "") === "高潮卡";
+  const normal = list.filter(x=>!isClimax(x)).sort((a,b)=>cardLevelNum(a.card) - cardLevelNum(b.card));
+  const climax = list.filter(isClimax);
+  return normal.concat(climax);
+}
+
+function deckStats(items){
+  const st = {
+    total: 0,
+    lv: { "0":0, "1":0, "2":0, "3":0 }, otherLv: 0,
+    color: { "黄":0, "绿":0, "红":0, "蓝":0 },
+    kind: { "角色卡":0, "事件卡":0, "高潮卡":0 }
+  };
+  items.forEach(it=>{
+    const card = resolveCard(it);
+    const n = Number(it.count) || 0;
+    st.total += n;
+    const type = card ? String(card.cardType || "").trim() : "";
+    const isClimax = type === "高潮卡";
+    if(!isClimax){
+      const lv = card ? String(card.level || "").trim() : "";
+      if(st.lv[lv] !== undefined) st.lv[lv] += n;
+      else st.otherLv += n;
+    }
+    const col = card ? String(card.color || "").trim() : "";
+    if(st.color[col] !== undefined) st.color[col] += n;
+    if(st.kind[type] !== undefined) st.kind[type] += n;
+  });
+  return st;
+}
+
+function deckStatsHTML(st){
+  if(!st.total) return "";
+  const lvParts = ["0","1","2","3"].map(l=>`<span class="sp">Lv${l}<b>${st.lv[l]}</b></span>`);
+  if(st.otherLv) lvParts.push(`<span class="sp">其他<b>${st.otherLv}</b></span>`);
+  lvParts.push(`<span class="sp">高潮<b>${st.kind["高潮卡"]}</b></span>`);
+  const colorParts = COLORS.map(c=>`<span class="sp c-${c}">${c}<b>${st.color[c]}</b></span>`);
+  const kindParts = ["角色卡","事件卡","高潮卡"].map(k=>`<span class="sp">${k}<b>${st.kind[k]}</b></span>`);
+  return `<div class="deck-stats">
+      <div class="row"><span class="sk">等级</span>${lvParts.join("")}</div>
+      <div class="row"><span class="sk">颜色</span>${colorParts.join("")}</div>
+      <div class="row"><span class="sk">种类</span>${kindParts.join("")}</div>
+    </div>`;
+}
+
+function renderDecks(){
+  const box = document.getElementById("deckBox");
+  box.innerHTML = "";
+  const kw = (document.getElementById("deckSearch").value || "").trim().toLowerCase();
+
+  const list = state.decks.filter(d=>{
+    if(kw){
+      const hay = [d.name, d.holder, (d.links || []).join(" "), climaxText(d)].join(" ").toLowerCase();
+      if(!hay.includes(kw)) return false;
+    }
+    if(deckFilter.holder.size && !deckFilter.holder.has(String(d.holder || "").trim())) return false;
+    if(deckFilter.series.size && !deckFilter.series.has(String(d.series || "").trim())) return false;
+
+    if(deckFilter.imp.size){
+      const isImp = !!d.imported;
+      const ok = (isImp && deckFilter.imp.has("导入卡组")) || (!isImp && deckFilter.imp.has("我的卡组"));
+      if(!ok) return false;
+    }
+
+    const items = state.deckCards.filter(dc=>dc.deckId === d.id);
+    if(deckFilter.proxy.size){
+      const hasProxy = items.some(it=>it.count > 0 && resolveCard(it).isProxy);
+      const hit = Array.from(deckFilter.proxy).some(v=>(v === "含有打印") === hasProxy);
+      if(!hit) return false;
+    }
+    if(deckFilter.miss.size){
+      const hasMiss = items.some(it=>it.count > 0 && resolveCard(it).isMissing);
+      const hit = Array.from(deckFilter.miss).some(v=>(v === "含未持有") === hasMiss);
+      if(!hit) return false;
+    }
+    // 高潮多选＝交集：选中的种类必须全部出现在该卡组里
+    if(deckFilter.climax.size){
+      const owned = new Set((d.climax || []).filter(c=>Number(c.count) > 0).map(c=>c.type));
+      const needAll = Array.from(deckFilter.climax).every(t=>owned.has(t));
+      if(!needAll) return false;
+    }
+    return true;
+  });
+
+  list.sort((a, b)=>{
+    const sa = String(a.series || "").trim();
+    const sb = String(b.series || "").trim();
+    if(sa !== sb){
+      if(!sa) return 1;
+      if(!sb) return -1;
+      return sortColl.compare(sa, sb);
+    }
+    return sortColl.compare(String(a.name || ""), String(b.name || ""));
+  });
+
+  document.getElementById("deckCount").textContent = list.length + " / " + state.decks.length + " 个";
+
+
+  if(!list.length){
+    box.innerHTML = `<div class="empty"><span>${
+      state.decks.length ? "没有符合筛选条件的卡组" : "还没有卡组，点上方「新建卡组」"
+    }</span></div>`;
+    return;
+  }
+
+  list.forEach(d=>{
+    const items = state.deckCards.filter(dc=>dc.deckId === d.id);
+    const total = items.reduce((s,i)=>s + (Number(i.count)||0), 0);
+
+    let bodyHTML = "";
+    if(deckViewMode === "image"){
+      const seq = deckSequence(items);
+      bodyHTML = seq.length
+        ? `<div class="deck-grid">${seq.map(c=>c.img ? `<img src="${c.img}" alt="">` : `<span class="th"></span>`).join("")}</div>`
+        : `<div class="muted" style="margin-top:6px">空卡组</div>`;
+    }else{
+      const groups = groupDeckItems(items);
+      bodyHTML = groups.length
+        ? `<div class="deck-list">${groups.map(g=>{
+            const sum = g.arr.reduce((s,i)=>s + (Number(i.count)||0), 0);
+            const parts = g.arr.map(i=>{
+              const h = state.holdings.find(x=>x.id === i.holdingId);
+              const who = h ? holderName(h) : (resolveCard(i).isMissing ? "未持有" : "来自卡池");
+              return esc(who) + " " + i.count + " 张";
+            }).join("、");
+            const tags = [
+              g.card.isMissing ? `<span class="pill miss">未持有</span>` : "",
+              g.card.isProxy ? `<span class="pill proxy">打印</span>` : ""
+            ].filter(Boolean).join("");
+            return `<div class="deck-li">
+              ${g.card.img ? `<img src="${g.card.img}" alt="">` : `<span class="th"></span>`}
+              <span>${esc(g.card.name)} ×${sum}${tags ? `<span class="tagwrap">${tags}</span>` : ""}</span>
+              <span class="muted">（${parts}）</span>
+            </div>`;
+          }).join("")}</div>`
+        : `<div class="muted" style="margin-top:6px">空卡组</div>`;
+    }
+
+    const statsHTML = deckStatsHTML(deckStats(items));
+    const hasProxy = items.some(it=>resolveCard(it).isProxy && Number(it.count) > 0);
+
+    const meta = [];
+    const serTxt = [d.series, d.abbr].filter(Boolean).map(esc).join(" · ");
+    if(serTxt) meta.push(serTxt);
+    if(d.holder) meta.push("持有人 " + esc(d.holder));
+    if((d.links || []).length) meta.push("联动 " + esc(d.links.join("+")));
+    const totalTxt = total > 50
+      ? `<span class="over-limit">共 ${total} 张（超过 50）</span>`
+      : `共 ${total} 张`;
+
+    const div = document.createElement("div");
+    div.className = "deck";
+    div.innerHTML = `
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        ${d.sleeve ? `<img class="sleeve-thumb" src="${d.sleeve}" data-sleeve="${d.sleeve}" alt="卡套" title="点击查看卡套">` : ""}
+        <div style="flex:1;min-width:0">
+          <div class="deck-head">
+            <b>${esc(d.name)}${d.imported ? ` <span class="pill imp">导入</span>` : ""}${hasProxy ? ` <span class="pill proxy">含有打印</span>` : ""}</b>
+            <span style="white-space:nowrap">
+              <button class="ghost mini" data-act="shareDeck" data-id="${d.id}">分享</button>
+              <button class="ghost mini" data-act="editDeck" data-id="${d.id}">编辑</button>
+              <button class="danger mini" data-act="delDeck" data-id="${d.id}">删除</button>
+            </span>
+          </div>
+          <div class="muted" style="margin-top:2px">${meta.join(" · ") || "未填写持有人 / 联动人"} · ${totalTxt}</div>
+        </div>
+      </div>
+      ${statsHTML}
+      ${bodyHTML}`;
+    box.appendChild(div);
+  });
+
+  // 卡套缩略图点击放大
+  box.querySelectorAll(".sleeve-thumb").forEach(el=>{
+    el.onclick = ()=>{
+      const ov = document.createElement("div");
+      ov.className = "imgview";
+      ov.innerHTML = `<img src="${el.dataset.sleeve}" alt="卡套">`;
+      ov.onclick = ()=>ov.remove();
+      document.body.appendChild(ov);
+    };
+  });
+}
+
+async function refresh(){
+  await loadAll();
+  renderFilters();
+  renderStats();
+  renderCards();
+  renderDeckFilters();
+  renderDecks();
+}
+
+/* ========== 弹窗工具 ========== */
+function show(id){ document.getElementById(id).classList.remove("hidden"); }
+function hide(id){ document.getElementById(id).classList.add("hidden"); }
+
+/* ========== 卡牌编辑 ========== */
+function holdingRowHTML(h){
+  const id = h.id || "";
+  return `<div class="hrow" data-hid="${id}">
+    <input class="h-name grow" placeholder="持有人姓名" value="${esc(h.ownerName||"")}">
+    <input class="h-qty num" type="number" min="0" placeholder="数量" value="${h.qty!=null?h.qty:""}">
+    <button class="ghost mini del-h" type="button">×</button>
+  </div>`;
+}
+
+// 历史「系列 + 缩写」配对池，用于录入时的候选提示
+function seriesPool(){
+  const map = new Map();
+  state.cards.forEach(c=>{
+    seriesEntries(c).forEach(e=>{
+      if(!e.name) return;
+      const old = map.get(e.name);
+      if(old === undefined) map.set(e.name, e.abbr || "");
+      else if(!old && e.abbr) map.set(e.name, e.abbr);
+    });
+  });
+  return Array.from(map.entries()).map(([name, abbr])=>({ name, abbr }));
+}
+
+// 给一个输入框挂上候选列表
+function attachSuggest(input, buildItems){
+  let row = input.closest(".hrow");
+  if(!row){
+    row = input.parentElement;
+    if(row) row.style.position = "relative";
+  }
+  if(!row) return;
+  const panel = document.createElement("div");
+  panel.className = "sg";
+  row.appendChild(panel);
+  let items = [], cur = -1;
+
+  const place = ()=>{
+    panel.style.left = input.offsetLeft + "px";
+    panel.style.minWidth = Math.max(160, input.offsetWidth) + "px";
+    panel.style.maxWidth = "260px";
+  };
+
+  const close = ()=>{ panel.classList.remove("on"); cur = -1; };
+
+  const paint = ()=>{
+    panel.innerHTML = "";
+    if(!items.length){ close(); return; }
+    const hd = document.createElement("div");
+    hd.className = "hd";
+    hd.textContent = "历史记录，点一下填入";
+    panel.appendChild(hd);
+    items.forEach((it, i)=>{
+      const d = document.createElement("div");
+      d.className = "it" + (i === cur ? " cur" : "");
+      d.innerHTML = `<b>${esc(it.text)}</b>` + (it.sub ? `<i>${esc(it.sub)}</i>` : "");
+      d.onmousedown = ev=>{ ev.preventDefault(); it.pick(); close(); input.focus(); };
+      panel.appendChild(d);
+    });
+    place();
+    panel.classList.add("on");
+  };
+
+  const refresh = ()=>{
+    const kw = String(input.value || "").trim().toLowerCase();
+    const all = buildItems();
+    let list = kw ? all.filter(it=>String(it.text||"").toLowerCase().includes(kw)) : all;
+    // 前缀优先，其次包含
+    list.sort((a, b)=>{
+      const at = String(a.text).toLowerCase().startsWith(kw) ? 0 : 1;
+      const bt = String(b.text).toLowerCase().startsWith(kw) ? 0 : 1;
+      return at - bt;
+    });
+    items = list.slice(0, 6);
+    cur = items.length ? 0 : -1;
+    paint();
+  };
+
+  input.addEventListener("input", refresh);
+  input.addEventListener("focus", ()=>refresh());
+  input.addEventListener("blur", ()=>setTimeout(close, 120));
+  input.addEventListener("keydown", ev=>{
+    if(!panel.classList.contains("on")) return;
+    if(ev.key === "ArrowDown"){ ev.preventDefault(); cur = Math.min(items.length - 1, cur + 1); paint(); }
+    else if(ev.key === "ArrowUp"){ ev.preventDefault(); cur = Math.max(0, cur - 1); paint(); }
+    else if(ev.key === "Enter"){ if(cur >= 0 && items[cur]){ ev.preventDefault(); items[cur].pick(); close(); } }
+    else if(ev.key === "Escape"){ close(); }
+  });
+}
+
+// 历史编号前缀（短横杠之前的部分）
+// 编号前缀只保留字母（去掉 WX01 里的 01）
+function lettersOnly(v){
+  return String(v || "").replace(/[^A-Za-z]/g, "").toUpperCase();
+}
+
+function noPrefixPool(){
+  const cnt = new Map();
+  state.cards.forEach(c=>{
+    const no = String(c.no || "").trim();
+    if(!no) return;
+    const i = no.lastIndexOf("-");
+    if(i <= 0) return;
+    const pre = no.slice(0, i).trim();
+    if(!pre) return;
+    cnt.set(pre, (cnt.get(pre) || 0) + 1);
+  });
+  // 历史上只有缩写、还没有编号的，给一个占位候选
+  seriesPool().forEach(p=>{
+    const a = String(p.abbr || "").trim().toUpperCase();
+    if(!a) return;
+    const has = Array.from(cnt.keys()).some(k=>k.toUpperCase().startsWith(a));
+    if(!has && !cnt.has(a)) cnt.set(a, 0);
+  });
+  return Array.from(cnt.entries()).map(([pre, n])=>({ pre, sep: "-", n }));
+}
+
+function activeSeriesInputs(){
+  const rows = document.querySelectorAll("#seriesBox .hrow");
+  const row = rows[0];
+  return {
+    s: row ? row.querySelector(".s-name") : null,
+    a: row ? row.querySelector(".s-abbr") : null
+  };
+}
+
+function wireUpper(input){
+  if(!input || input.dataset.upper) return;
+  input.dataset.upper = "1";
+  input.addEventListener("input", ()=>{
+    const raw = input.value;
+    const up = raw.toUpperCase();
+    if(raw === up) return;
+    const pos = input.selectionStart;
+    input.value = up;
+    try{ input.setSelectionRange(pos, pos); }catch(e){}
+  });
+}
+
+function wireNoSuggest(){
+  const cNo = document.getElementById("cNo");
+  if(!cNo || cNo.dataset.wired) return;
+  cNo.dataset.wired = "1";
+
+  wireUpper(cNo);
+
+  const setNo = (v, sep)=>{
+    cNo.value = v + sep;
+    cNo.focus();
+    try{ cNo.setSelectionRange(cNo.value.length, cNo.value.length); }catch(e){}
+  };
+
+  attachSuggest(cNo, ()=>{
+    const { a } = activeSeriesInputs();
+    const abbr = String((a && a.value) || "").trim().toUpperCase();
+    let list = noPrefixPool().map(p=>({
+      text: p.pre + p.sep,
+      sub: p.n ? `已有 ${p.n} 张` : "",
+      pick: ()=>setNo(p.pre, p.sep)
+    }));
+    if(abbr){
+      const own = list.filter(it=>it.text.toUpperCase().startsWith(abbr));
+      const rest = list.filter(it=>!own.includes(it));
+      list = own.concat(rest);
+      if(!own.length){
+        list.unshift({ text: abbr + "-", sub: "当前缩写", pick: ()=>setNo(abbr, "-") });
+      }
+    }
+    return list;
+  });
+
+  // 编号里已经写了前缀，就反向带出缩写 / 系列（填错了可随手改，改过就不再覆盖）
+  cNo.addEventListener("input", ()=>{
+    const v = String(cNo.value || "");
+    const m = v.match(/^([^\-\/]+)[\-\/]/);
+    if(!m) return;
+    const pre = m[1].trim();
+    if(!pre) return;
+    const { s, a } = activeSeriesInputs();
+    const pool = seriesPool();
+    const P = pre.toUpperCase();
+    const L = lettersOnly(pre);
+    const hit = pool.find(p=>String(p.abbr || "").trim().toUpperCase() === P) ||
+                pool.find(p=>String(p.name || "").trim().toUpperCase() === P) ||
+                (L ? pool.find(p=>lettersOnly(p.abbr) === L) : null);
+    if(a && !String(a.value || "").trim() && a.dataset.manual !== "1"){
+      // 缩写只取分隔符前的字母部分（PR01 -> PR）
+      a.value = lettersOnly(pre) || pre;
+    }
+    if(s && !String(s.value || "").trim() && s.dataset.manual !== "1" && hit){
+      s.value = hit.name;
+    }
+  });
+}
+
+function seriesRowHTML(v){
+  const e = (v && typeof v === "object") ? v : { name: v || "", abbr: "" };
+  return `<div class="hrow">
+    <input class="s-name grow" placeholder="系列 / 卡包，如 WX01" value="${esc(e.name || "")}">
+    <input class="s-abbr" style="max-width:120px" placeholder="缩写" value="${esc(e.abbr || "")}">
+    <button class="ghost mini del-s" type="button">×</button>
+  </div>`;
+}
+function addSeriesRow(v){
+  const box = document.getElementById("seriesBox");
+  const wrap = document.createElement("div");
+  wrap.innerHTML = seriesRowHTML(v);
+  const row = wrap.firstElementChild;
+  row.querySelector(".del-s").onclick = ()=>row.remove();
+  box.appendChild(row);
+
+  const sIn = row.querySelector(".s-name");
+  const aIn = row.querySelector(".s-abbr");
+
+  // 系列框：候选历史系列，选中连带填缩写
+  attachSuggest(sIn, ()=>seriesPool().map(p=>({
+    text: p.name, sub: p.abbr,
+    pick: ()=>{
+      sIn.value = p.name;
+      if(p.abbr && !String(aIn.value || "").trim()) aIn.value = p.abbr;
+      else if(p.abbr) aIn.value = p.abbr;
+    }
+  })));
+
+  // 缩写框：候选历史缩写，选中连带填系列
+  attachSuggest(aIn, ()=>seriesPool().filter(p=>p.abbr).map(p=>({
+    text: p.abbr, sub: p.name,
+    pick: ()=>{
+      aIn.value = p.abbr;
+      if(!String(sIn.value || "").trim()) sIn.value = p.name;
+    }
+  })));
+}
+function renderSeriesRows(list){
+  const box = document.getElementById("seriesBox");
+  box.innerHTML = "";
+  const arr = (list && list.length) ? list : [""];
+  arr.forEach(v=>addSeriesRow(v));
+}
+function readSeriesRows(){
+  return Array.from(document.querySelectorAll("#seriesBox .hrow")).map(row=>({
+    name: String((row.querySelector(".s-name") || {}).value || "").trim(),
+    abbr: String((row.querySelector(".s-abbr") || {}).value || "").trim()
+  })).filter(e=>e.name);
+}
+
+function addHoldingRow(h){
+  const box = document.getElementById("holdingsBox");
+  const wrap = document.createElement("div");
+  wrap.innerHTML = holdingRowHTML(h || { ownerName:"", qty:"" });
+  const row = wrap.firstElementChild;
+  row.querySelector(".del-h").onclick = ()=>row.remove();
+  box.appendChild(row);
+}
+
+document.getElementById("holdingsBox").addEventListener("click", e=>{});
+
+function syncSortBtn(){
+  const b = document.getElementById("btnSortDesc");
+  if(!b) return;
+  const on = cardSortDesc();
+  b.textContent = on ? "倒序 ↓" : "正序 ↑";
+  b.classList.toggle("on", on);
+}
+
+document.getElementById("cardSort").onchange = ()=>{
+  localStorage.setItem("cardSortMode", document.getElementById("cardSort").value);
+  renderCards();
+};
+document.getElementById("btnSortDesc").onclick = ()=>{
+  localStorage.setItem("cardSortDesc", cardSortDesc() ? "0" : "1");
+  syncSortBtn();
+  renderCards();
+};
+
+document.getElementById("btnAddCard").onclick = ()=>{
+  editingCardId = null;
+  tempImg = null; keepImg = null;
+  document.getElementById("cardModalTitle").textContent = "新增卡牌";
+  document.getElementById("cName").value = "";
+  document.getElementById("cNo").value = "";
+  document.getElementById("cType").value = "角色卡";
+  document.getElementById("cColor").value = "黄";
+  document.getElementById("cClimaxType").value = "";
+  document.getElementById("cProxy").checked = false;
+  document.getElementById("cMissing").checked = false;
+  document.getElementById("cLevel").value = "";
+  document.getElementById("cCost").value = "";
+  syncTypeState();
+  renderSeriesRows([""]);
+  document.getElementById("cRarity").value = "";
+  document.getElementById("cardImg").value = "";
+  const box = document.getElementById("holdingsBox");
+  box.innerHTML = "";
+  addHoldingRow({ ownerName:"", qty:"" });
+  show("cardModal");
+};
+
+function fillClimaxTypeOptions(){
+  const sel = document.getElementById("cClimaxType");
+  sel.innerHTML = CLIMAX_TYPES.map(t=>`<option value="${t}">${t}</option>`).join("");
+}
+
+function syncTypeState(autoDefault){
+  const isClimax = document.getElementById("cType").value === "高潮卡";
+  const cColor = document.getElementById("cColor");
+
+  ["cLevel", "cCost"].forEach(id=>{
+    const el = document.getElementById(id);
+    el.disabled = isClimax;
+    if(isClimax) el.value = "";
+  });
+
+  document.getElementById("climaxRow").style.display = isClimax ? "" : "none";
+  document.getElementById("climaxTip").style.display = isClimax ? "block" : "none";
+
+  const sel = document.getElementById("cClimaxType");
+  if(isClimax){
+    if(autoDefault !== false && !sel.value) sel.value = CLIMAX_TYPES[0];
+    const fixed = CLIMAX_COLOR[sel.value];
+    if(fixed){
+      cColor.value = fixed;
+      cColor.disabled = true;
+    }else{
+      cColor.disabled = false;   // 双魂：四色都能选
+    }
+  }else{
+    sel.value = "";
+    cColor.disabled = false;
+  }
+}
+
+document.getElementById("cType").onchange = ()=>syncTypeState(true);
+document.getElementById("cClimaxType").onchange = ()=>syncTypeState(false);
+
+document.getElementById("btnAddSeries").onclick = ()=>addSeriesRow("");
+document.getElementById("btnAddHolding").onclick = ()=>addHoldingRow({ ownerName:"", qty:"" });
+document.getElementById("closeCardModal").onclick = ()=>hide("cardModal");
+
+document.getElementById("cardImg").onchange = e=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{ tempImg = r.result; };
+  r.readAsDataURL(f);
+};
+
+function openEditCard(cardId){
+  const c = state.cards.find(x=>x.id === cardId);
+  if(!c) return;
+  editingCardId = cardId;
+  tempImg = null; keepImg = c.img || null;
+  document.getElementById("cardModalTitle").textContent = "编辑卡牌";
+  document.getElementById("cName").value = c.name || "";
+  document.getElementById("cNo").value = c.no || "";
+  document.getElementById("cType").value = c.cardType || "角色卡";
+  document.getElementById("cClimaxType").value = c.climaxType || "";
+  document.getElementById("cProxy").checked = !!c.isProxy;
+  document.getElementById("cMissing").checked = !!c.isMissing;
+  document.getElementById("cColor").value = c.color || "";
+  document.getElementById("cLevel").value = c.level || "";
+  document.getElementById("cCost").value = c.cost || "";
+  renderSeriesRows(seriesEntries(c));
+  document.getElementById("cRarity").value = c.rarity || "";
+  document.getElementById("cardImg").value = "";
+  const box = document.getElementById("holdingsBox");
+  box.innerHTML = "";
+  const hs = holdingsOf(cardId);
+  if(hs.length) hs.forEach(h=>addHoldingRow(h));
+  else addHoldingRow({ ownerName:"", qty:"" });
+  syncTypeState(false);
+  show("cardModal");
+}
+
+document.getElementById("saveCard").onclick = async ()=>{
+  const name = document.getElementById("cName").value.trim();
+  if(!name) return alert("请填写卡牌名称");
+
+  const cardType = document.getElementById("cType").value;
+  const isClimax = cardType === "高潮卡";
+  if(!cardType) return alert("请选择卡牌种类");
+  const climaxType = isClimax ? document.getElementById("cClimaxType").value : "";
+  if(isClimax && !climaxType) return alert("请选择高潮种类");
+  if(!document.getElementById("cColor").value) return alert("请选择卡牌颜色");
+  const seriesRowsCache = readSeriesRows();
+  const card = {
+    id: editingCardId || genId(),
+    name,
+    no: document.getElementById("cNo").value.trim(),
+    cardType,
+    climaxType,
+    isProxy: document.getElementById("cProxy").checked,
+    isMissing: document.getElementById("cMissing").checked,
+    color: document.getElementById("cColor").value,
+    level: isClimax ? "" : document.getElementById("cLevel").value.trim(),
+    cost: isClimax ? "" : document.getElementById("cCost").value.trim(),
+    series: seriesRowsCache,
+    abbr: (seriesRowsCache[0] || {}).abbr || "",
+    rarity: document.getElementById("cRarity").value.trim(),
+    img: tempImg || keepImg || ""
+  };
+
+  // 读取批次
+  const rows = Array.from(document.querySelectorAll("#holdingsBox .hrow"));
+  const newHoldings = rows.map(r=>{
+    const oldId = r.dataset.hid;
+    return {
+      id: oldId || genId(),
+      cardId: card.id,
+      ownerName: r.querySelector(".h-name").value.trim(),
+      qty: Number(r.querySelector(".h-qty").value) || 0
+    };
+  }).filter(h=>h.qty > 0 || h.id);
+
+  // 校验：新库存不能低于已分配到卡组的数量
+  for(const h of newHoldings){
+    const used = state.deckCards.filter(dc=>dc.holdingId === h.id).reduce((s,d)=>s + (Number(d.count)||0), 0);
+    if(used > h.qty){
+      return alert(`「${holderName(h)}」这一批已放进卡组 ${used} 张，库存不能改成 ${h.qty} 张。\n请先把卡组里的数量调小。`);
+    }
+  }
+
+  await dbPut("cards", card);
+
+  // 删除被移除的旧批次
+  const keepIds = new Set(newHoldings.map(h=>h.id));
+  for(const old of state.holdings.filter(h=>h.cardId === card.id && !keepIds.has(h.id))){
+    await dbDel("holdings", old.id);
+    for(const dc of state.deckCards.filter(d=>d.holdingId === old.id)) await dbDel("deckCards", dc.id);
+  }
+  for(const h of newHoldings) await dbPut("holdings", h);
+
+  hide("cardModal");
+  await refresh();
+};
+
+/* ========== 分配卡组 ========== */
+function fillDeckSelect(selectedId){
+  const sel = document.getElementById("assignDeck");
+  sel.innerHTML = "";
+  if(!state.decks.length){
+    sel.innerHTML = `<option value="">还没有卡组，请先新建</option>`;
+    return;
+  }
+  state.decks.forEach(d=>{
+    const o = document.createElement("option");
+    o.value = d.id;
+    o.textContent = d.name;
+    if(d.id === selectedId) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function renderAssignRows(){
+  const box = document.getElementById("assignRows");
+  box.innerHTML = "";
+  const deckId = document.getElementById("assignDeck").value;
+  const hs = holdingsOf(assignCardId);
+
+  if(!hs.length){
+    box.innerHTML = `<div class="empty"><span>这张卡没有库存批次，请先编辑卡牌添加</span></div>`;
+    return;
+  }
+
+  hs.forEach(h=>{
+    const here = state.deckCards.find(dc=>dc.deckId === deckId && dc.holdingId === h.id);
+    const other = state.deckCards.filter(dc=>dc.holdingId === h.id && dc.deckId !== deckId)
+                                 .reduce((s,d)=>s + (Number(d.count)||0), 0);
+    const row = document.createElement("div");
+    row.className = "hrow";
+    row.dataset.hid = h.id;
+    row.dataset.max = Math.max(0, h.qty - other);
+    row.innerHTML = `
+      <span class="lbl"><span class="pill">${esc(holderName(h))}</span></span>
+      <span class="muted grow">库存 ${h.qty} 张，其他卡组已用 ${other} 张</span>
+      <input class="h-qty num" type="number" min="0" max="${Math.max(0, h.qty - other)}" value="${here ? here.count : 0}">`;
+    box.appendChild(row);
+  });
+}
+
+function openAssign(cardId){
+  assignCardId = cardId;
+  const c = state.cards.find(x=>x.id === cardId);
+  document.getElementById("assignTitle").textContent = "分配到卡组：" + (c ? c.name : "");
+  fillDeckSelect();
+  renderAssignRows();
+  refreshAssignLimit();
+  show("assignModal");
+}
+
+function refreshAssignLimit(){
+  const deckId = document.getElementById("assignDeck").value;
+  const el = document.getElementById("assignLimit");
+  if(!el) return;
+  if(!deckId){ el.textContent = ""; return; }
+  const c = deckCount(deckId);
+  el.innerHTML = `该卡组当前 <b>${c.total}</b> / ${DECK_MAX} 张，其中高潮卡 <b>${c.climax}</b> / ${DECK_CLIMAX_MAX} 张。`;
+}
+
+document.getElementById("assignDeck").onchange = ()=>{ renderAssignRows(); refreshAssignLimit(); };
+document.getElementById("closeAssignModal").onclick = ()=>hide("assignModal");
+
+document.getElementById("saveAssign").onclick = async ()=>{
+  const deckId = document.getElementById("assignDeck").value;
+  if(!deckId) return alert("请先新建一个卡组");
+
+  const rows = Array.from(document.querySelectorAll("#assignRows .hrow"));
+  const plan = rows.map(r=>({
+    hid: r.dataset.hid,
+    want: Math.max(0, Number(r.querySelector(".h-qty").value) || 0)
+  }));
+
+  // 校验
+  // 卡组张数上限校验（按本次数量预估）
+  const est = deckCount(deckId, assignCardId, plan);
+  if(est.total > DECK_MAX){
+    return alert(`该卡组最多 ${DECK_MAX} 张，本次放完会变成 ${est.total} 张，已超出上限。`);
+  }
+  const assignCard = state.cards.find(c=>c.id === assignCardId);
+  if(assignCard && String(assignCard.cardType || "") === "高潮卡" && est.climax > DECK_CLIMAX_MAX){
+    return alert(`高潮卡每个卡组最多 ${DECK_CLIMAX_MAX} 张，本次放完会变成 ${est.climax} 张，已超出上限。`);
+  }
+
+  for(const p of plan){
+    const h = state.holdings.find(x=>x.id === p.hid);
+    if(!h) continue;
+    const other = state.deckCards.filter(dc=>dc.holdingId === p.hid && dc.deckId !== deckId)
+                                 .reduce((s,d)=>s + (Number(d.count)||0), 0);
+    if(p.want + other > h.qty){
+      return alert(`「${holderName(h)}」库存 ${h.qty} 张，其他卡组已用 ${other} 张，最多还能放 ${h.qty - other} 张。`);
+    }
+  }
+
+  for(const p of plan){
+    const exist = state.deckCards.find(dc=>dc.deckId === deckId && dc.holdingId === p.hid);
+    if(p.want <= 0){
+      if(exist) await dbDel("deckCards", exist.id);
+    }else{
+      const card = state.cards.find(c=>c.id === assignCardId);
+      await dbPut("deckCards", {
+        id: exist ? exist.id : genId(),
+        deckId, cardId: assignCardId,
+        holdingId: p.hid,
+        cardName: card ? card.name : "",
+        count: p.want
+      });
+    }
+  }
+
+  hide("assignModal");
+  await refresh();
+};
+
+/* ========== 卡组 ========== */
+const DECK_MAX = 50;          // 一个卡组最多 50 张
+const DECK_CLIMAX_MAX = 8;    // 其中高潮卡最多 8 张
+
+// 统计某卡组的张数；plan 用于算「放入这张卡后」的预估
+function deckCount(deckId, cardId, plan){
+  const items = state.deckCards.filter(dc=>dc.deckId === deckId);
+  let total = 0, climax = 0;
+  const usedHid = new Set();
+  items.forEach(dc=>{
+    let cnt = Number(dc.count) || 0;
+    if(plan && cardId && dc.cardId === cardId){
+      const p = plan.find(x=>x.hid === dc.holdingId);
+      if(p){ cnt = p.want; usedHid.add(p.hid); }
+    }
+    total += cnt;
+    const card = resolveCard(dc);
+    if(String(card.cardType || "") === "高潮卡") climax += cnt;
+  });
+  if(plan && cardId){
+    const card = state.cards.find(c=>c.id === cardId);
+    plan.forEach(p=>{
+      if(usedHid.has(p.hid) || p.want <= 0) return;
+      total += p.want;
+      if(card && String(card.cardType || "") === "高潮卡") climax += p.want;
+    });
+  }
+  return { total, climax };
+}
+
+let deckQuery = "";
+const deckFilter = { holder:new Set(), climax:new Set(), proxy:new Set(), miss:new Set(), series:new Set(), imp:new Set(["我的卡组"]) };
+let editingDeckId = null;
+let editingDeckImported = false;
+let deckNameDirty = false;
+let deckViewMode = localStorage.getItem("deckViewMode") || "text";
+
+function updateDeckViewBtn(){
+  const btn = document.getElementById("btnDeckView");
+  if(btn) btn.textContent = deckViewMode === "image" ? "文字模式" : "图片模式";
+}
+
+function climaxText(d){
+  return (d.climax || []).map(c=>Number(c.count) + c.type).join("");
+}
+function buildDeckName(climax, links){
+  const body = climax.filter(c=>Number(c.count) > 0).map(c=>Number(c.count) + c.type).join("");
+  const lk = links.filter(Boolean);
+  return body + (lk.length ? "(" + lk.join("+") + ")" : "");
+}
+function parseLinks(str){
+  return String(str || "").split(/[+＋,，、\s]+/).map(x=>x.trim()).filter(Boolean);
+}
+
+function climaxRowHTML(c){
+  const opts = CLIMAX_TYPES.map(t=>`<option value="${t}"${t === c.type ? " selected" : ""}>${t}</option>`).join("");
+  return `<div class="hrow">
+    <select class="c-type" style="width:100px;flex:none">${opts}</select>
+    <input class="c-count num" type="number" min="1" max="4" value="${c.count != null ? c.count : 1}">
+    <span class="muted grow">张</span>
+    <button class="ghost mini del-c" type="button">×</button>
+  </div>`;
+}
+function readClimaxRows(){
+  return Array.from(document.querySelectorAll("#climaxBox .hrow")).map(r=>({
+    type: r.querySelector(".c-type").value,
+    count: Number(r.querySelector(".c-count").value) || 0
+  })).filter(c=>c.count > 0);
+}
+function syncDeckName(){
+  if(deckNameDirty) return;
+  const name = buildDeckName(readClimaxRows(), parseLinks(document.getElementById("deckLinks").value));
+  document.getElementById("deckName").value = name;
+}
+function addClimaxRow(c){
+  const box = document.getElementById("climaxBox");
+  const wrap = document.createElement("div");
+  wrap.innerHTML = climaxRowHTML(c || { type: CLIMAX_TYPES[0], count: 1 });
+  const row = wrap.firstElementChild;
+  row.querySelector(".del-c").onclick = ()=>{ row.remove(); syncDeckName(); };
+  row.querySelector(".c-type").onchange = syncDeckName;
+  row.querySelector(".c-count").oninput = syncDeckName;
+  box.appendChild(row);
+  syncDeckName();
+}
+
+function setClimaxRows(list){
+  const box = document.getElementById("climaxBox");
+  box.innerHTML = "";
+  list.slice(0, 8).forEach(c=>{
+    const wrap = document.createElement("div");
+    wrap.innerHTML = climaxRowHTML(c);
+    const row = wrap.firstElementChild;
+    row.querySelector(".del-c").onclick = ()=>{ row.remove(); syncDeckName(); };
+    row.querySelector(".c-type").onchange = syncDeckName;
+    row.querySelector(".c-count").oninput = syncDeckName;
+    box.appendChild(row);
+  });
+}
+
+let deckSleeveData = "";
+
+function setSleevePreview(){
+  const img = document.getElementById("deckSleevePreview");
+  const btn = document.getElementById("btnClearSleeve");
+  if(deckSleeveData){
+    img.src = deckSleeveData;
+    img.classList.remove("hidden");
+    btn.style.display = "";
+  }else{
+    img.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+    img.classList.add("hidden");
+    btn.style.display = "none";
+  }
+}
+
+document.getElementById("deckSleeveFile").onchange = e=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    const img = new Image();
+    img.onload = ()=>{
+      // 压到最长边 320px，避免把库撑大
+      const max = 320;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      deckSleeveData = cv.toDataURL("image/jpeg", 0.82);
+      setSleevePreview();
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+};
+document.getElementById("btnClearSleeve").onclick = ()=>{
+  deckSleeveData = "";
+  document.getElementById("deckSleeveFile").value = "";
+  setSleevePreview();
+};
+
+function openDeckModal(deck){
+  editingDeckId = deck ? deck.id : null;
+  deckSleeveData = (deck && deck.sleeve) || "";
+  document.getElementById("deckSleeveFile").value = "";
+  setTimeout(setSleevePreview, 0);
+  editingDeckImported = !!(deck && deck.imported);
+
+  deckNameDirty = !!deck;
+  document.getElementById("deckModalTitle").textContent = deck ? "编辑卡组" : "新建卡组";
+  document.getElementById("deckHolder").value = deck ? (deck.holder || "我") : "我";
+  document.getElementById("deckSeries").value = deck ? (deck.series || "") : "";
+  document.getElementById("deckAbbr").value = deck ? (deck.abbr || "") : "";
+  document.getElementById("deckLinks").value = deck ? (deck.links || []).join("+") : "";
+  document.getElementById("deckName").value = deck ? (deck.name || "") : "";
+  const box = document.getElementById("climaxBox");
+  box.innerHTML = "";
+  const cl = (deck && deck.climax && deck.climax.length)
+    ? deck.climax
+    : [{ type: CLIMAX_TYPES[0], count: 1 }];
+  cl.forEach(c=>addClimaxRow(c));
+  show("deckModal");
+}
+
+document.getElementById("btnAddDeck").onclick = ()=>openDeckModal(null);
+document.getElementById("closeDeckModal").onclick = ()=>hide("deckModal");
+document.getElementById("btnAddClimax").onclick = ()=>{
+  if(document.querySelectorAll("#climaxBox .hrow").length >= 8){
+    return alert("高潮种类最多 8 种");
+  }
+  addClimaxRow({ type: CLIMAX_TYPES[0], count: 1 });
+};
+document.getElementById("deckLinks").oninput = syncDeckName;
+document.getElementById("deckName").oninput = ()=>{ deckNameDirty = true; };
+
+document.getElementById("saveDeck").onclick = async ()=>{
+  const climax = readClimaxRows();
+  if(climax.length > 8) return alert("高潮种类最多 8 种");
+  const holder = document.getElementById("deckHolder").value.trim() || "我";
+  const links = parseLinks(document.getElementById("deckLinks").value);
+  let name = document.getElementById("deckName").value.trim();
+  if(!name) name = buildDeckName(climax, links);
+  if(!name) return alert("请至少配置一种高潮卡，或手动填写卡组名");
+
+  const deckId = editingDeckId || genId();
+  const series = document.getElementById("deckSeries").value.trim();
+  const abbr = document.getElementById("deckAbbr").value.trim();
+  await dbPut("decks", { id: deckId, name, holder, links, climax, series, abbr, sleeve: deckSleeveData || "", imported: editingDeckImported });
+
+  hide("deckModal");
+  await refresh();
+};
+
+function renderDeckFilters(){
+  const holders = sortVals(distinctVals(state.decks.map(d=>d.holder)));
+  const clTypes = CLIMAX_TYPES.filter(t=>state.decks.some(d=>(d.climax || []).some(c=>c.type === t)));
+  pruneSet(deckFilter.holder, holders);
+  pruneSet(deckFilter.climax, clTypes);
+  const redraw = ()=>{ renderDeckFilters(); renderDecks(); };
+  renderChips("chipDeckHolder", holders, deckFilter.holder, null, redraw);
+  renderChips("chipDeckClimax", clTypes, deckFilter.climax, null, redraw);
+  const deckSeriesVals = sortVals(distinctVals(state.decks.map(d=>d.series)));
+  pruneSet(deckFilter.series, deckSeriesVals);
+  renderSeriesSelect("selDeckSeries", deckSeriesVals, deckFilter.series, redraw);
+  renderChips("chipDeckImp", ["我的卡组", "导入卡组"], deckFilter.imp, null, redraw);
+  renderChips("chipDeckProxy", ["含有打印", "不含打印"], deckFilter.proxy, null, redraw);
+  renderChips("chipDeckMiss", ["含未持有", "全部已持有"], deckFilter.miss, null, redraw);
+  const n = deckFilter.holder.size + deckFilter.climax.size + deckFilter.proxy.size + deckFilter.miss.size + deckFilter.series.size;
+  const impTxt = (deckFilter.imp.size === 2 || !deckFilter.imp.size) ? "我的卡组 + 导入卡组"
+    : (deckFilter.imp.has("导入卡组") ? "只看导入卡组" : "只看我的卡组");
+  const hintTxt = "筛选（持有人：任一命中｜高潮：必须全部包含｜类型、打印、持有：任一命中）";
+  document.getElementById("deckFilterHint").textContent =
+    (n ? `已选 ${n} 个条件 · ` : "") + `当前：${impTxt}`;
+}
+
+/* ===== 导入卡组（独立副本，不写卡池） ===== */
+let pendingImportDeck = null;
+
+async function parseImportDeck(){
+  const raw = document.getElementById("importDeckText").value;
+  const lines = raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(!lines.length){ alert("请先把卡组文本粘贴进来"); return null; }
+
+  const needMap = new Map();
+  for(const line of lines){
+    const i = line.lastIndexOf("_");
+    const no = (i === -1 ? line : line.slice(0, i)).trim();
+    const rar = (i === -1 ? "" : line.slice(i + 1)).trim();
+    if(!no) continue;
+    const key = no + "\u0000" + rar;
+    if(!needMap.has(key)) needMap.set(key, { no, rar, count: 0 });
+    needMap.get(key).count++;
+  }
+  if(!needMap.size){ alert("没有解析到有效的卡牌行"); return null; }
+
+  await loadAll();
+
+  const noOf = c=>String(c.no || "").trim();
+  const rarOf = c=>String(c.rarity || "").trim();
+
+  const items = [];
+  let matched = 0, missing = 0, missingQty = 0, diffRar = [];
+  for(const item of needMap.values()){
+    // 编号 + 罕贵度必须同时对上才算同一张卡
+    let card = null;
+    if(item.rar){
+      card = state.cards.find(c=>noOf(c) === item.no && rarOf(c) === item.rar) || null;
+      if(!card && state.cards.some(c=>noOf(c) === item.no)){
+        diffRar.push(item.no + "_" + item.rar);
+      }
+    }else{
+      // 文本没写罕贵度时无法区分，退回只按编号匹配
+      card = state.cards.find(c=>noOf(c) === item.no) || null;
+    }
+    if(card){
+      items.push({ cardId: card.id, cardName: card.name, count: item.count, snapshot: null });
+      matched++;
+    }else{
+      const nm = item.no + (item.rar ? "_" + item.rar : "");
+      items.push({
+        cardId: "", cardName: nm, count: item.count,
+        snapshot: { name: nm, no: item.no, rarity: item.rar },
+        newNode: { name: nm, no: item.no, rarity: item.rar }
+      });
+      missing++;
+      missingQty += item.count;
+    }
+  }
+
+  const climaxMap = new Map();
+  items.forEach(it=>{
+    if(!it.cardId) return;
+    const card = state.cards.find(c=>c.id === it.cardId);
+    if(card && String(card.cardType || "") === "高潮卡" && card.climaxType){
+      climaxMap.set(card.climaxType, (climaxMap.get(card.climaxType) || 0) + it.count);
+    }
+  });
+  const climax = Array.from(climaxMap.entries()).map(([type, count])=>({ type, count })).slice(0, 8);
+  const name = climax.length ? buildDeckName(climax, []) : "导入卡组";
+
+  document.getElementById("importDeckInfo").innerHTML =
+    `共 ${lines.length} / ${DECK_MAX} 张 · 高潮 ${items.reduce((s,it)=>{
+        const c = it.cardId ? state.cards.find(x=>x.id === it.cardId) : null;
+        return s + (c && String(c.cardType || "") === "高潮卡" ? it.count : 0);
+      }, 0)} / ${DECK_CLIMAX_MAX} 张 · ${items.length} 种：卡池匹配 <b>${matched}</b> 种，缺卡 <b>${missing}</b> 种（${missingQty} 张，将在卡池新建为「未持有」）` +
+    (diffRar.length ? `<br><span style="color:#b45309">其中 ${diffRar.length} 种是「编号相同但罕贵度不同」，已按新卡处理：${esc(diffRar.slice(0,6).join("、"))}${diffRar.length > 6 ? " 等" : ""}</span>` : "") +
+    (climax.length ? `<br>检测到高潮配置 ${climax.map(c=>c.count + c.type).join("")}，卡组名将自动设为「${name}」` : "");
+
+  pendingImportDeck = { items, climax, name };
+  return pendingImportDeck;
+}
+
+document.getElementById("btnImportDeck").onclick = ()=>{
+  document.getElementById("importDeckText").value = "";
+  document.getElementById("importDeckInfo").textContent = "";
+  pendingImportDeck = null;
+  show("importDeckModal");
+};
+document.getElementById("closeImportDeckModal").onclick = ()=>{ pendingImportDeck = null; hide("importDeckModal"); };
+document.getElementById("btnPreviewImportDeck").onclick = ()=>parseImportDeck();
+document.getElementById("importDeckText").oninput = ()=>{ pendingImportDeck = null; };
+
+document.getElementById("saveImportDeck").onclick = async ()=>{
+  const parsed = pendingImportDeck || await parseImportDeck();
+  if(!parsed) return;
+
+  const totalQty = parsed.items.reduce((s,it)=>s + (Number(it.count) || 0), 0);
+  if(totalQty > DECK_MAX){
+    return alert(`这份卡组共 ${totalQty} 张，超过单卡组上限 ${DECK_MAX} 张，请先删掉多余的行。`);
+  }
+  const climaxQty = parsed.items.reduce((s,it)=>{
+    const card = it.cardId ? state.cards.find(c=>c.id === it.cardId) : null;
+    return s + (card && String(card.cardType || "") === "高潮卡" ? (Number(it.count) || 0) : 0);
+  }, 0);
+  if(climaxQty > DECK_CLIMAX_MAX){
+    return alert(`高潮卡共 ${climaxQty} 张，超过单卡组上限 ${DECK_CLIMAX_MAX} 张。`);
+  }
+
+  const deckId = genId();
+  await dbPut("decks", {
+    id: deckId,
+    name: parsed.name,
+    holder: "我",
+    links: [],
+    climax: parsed.climax,
+    series: "", abbr: "",
+    imported: true,
+    createdAt: new Date().toISOString()
+  });
+
+  // 卡池没有的，先在卡池建一张「未持有」的卡，卡组直接引用它
+  for(const it of parsed.items){
+    if(it.cardId || !it.newNode) continue;
+    const nid = genId();
+    await dbPut("cards", {
+      id: nid, name: it.newNode.name, no: it.newNode.no, rarity: it.newNode.rarity,
+      level: "", cost: "", color: "", cardType: "", climaxType: "",
+      series: [], abbr: "", img: "", isProxy: false, isMissing: true
+    });
+    it.cardId = nid;
+    it.newNode = null;
+  }
+  await loadAll();
+
+  for(const it of parsed.items){
+    await dbPut("deckCards", {
+      id: genId(), deckId,
+      cardId: it.cardId || "", holdingId: "",
+      cardName: it.cardName, count: it.count,
+      snapshot: it.snapshot || null
+    });
+  }
+
+  pendingImportDeck = null;
+  hide("importDeckModal");
+  await refresh();
+  toast("卡组已导入：" + parsed.name);
+};
+
+document.getElementById("deckSearch").oninput = ()=>renderDecks();
+document.getElementById("btnDeckView").onclick = ()=>{
+  deckViewMode = deckViewMode === "image" ? "text" : "image";
+  localStorage.setItem("deckViewMode", deckViewMode);
+  updateDeckViewBtn();
+(function restoreCardSort(){
+  const el = document.getElementById("cardSort");
+  const saved = localStorage.getItem("cardSortMode");
+  if(el && saved && ["series","abbr","name","level","cost","color","no"].includes(saved)) el.value = saved;
+  syncSortBtn();
+})();
+  renderDecks();
+};
+updateDeckViewBtn();
+document.getElementById("btnClearDeckFilter").onclick = ()=>{
+  deckFilter.holder.clear();
+  deckFilter.climax.clear();
+  deckFilter.proxy.clear();
+  deckFilter.miss.clear();
+  deckFilter.series.clear();
+  deckFilter.imp.clear();
+  deckFilter.imp.add("我的卡组");
+  document.getElementById("deckSearch").value = "";
+  renderDeckFilters();
+  renderDecks();
+};
+
+/* ========== 卡组分享 ========== */
+function buildDeckText(deckId){
+  const items = state.deckCards.filter(dc=>dc.deckId === deckId);
+  const lines = [];
+  items.forEach(it=>{
+    const card = resolveCard(it);
+    const no = String(card.no || card.name || it.cardName || "");
+    const rar = String(card.rarity || "");
+    const n = Math.max(0, Number(it.count) || 0);
+    for(let i = 0; i < n; i++) lines.push(no + "_" + rar);
+  });
+  return lines.join("\n");
+}
+
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    return true;
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try{ ok = document.execCommand("copy"); }catch(err){ ok = false; }
+    ta.remove();
+    if(!ok) prompt("自动复制失败，请手动复制下面的内容：", text);
+    return ok;
+  }
+}
+
+/* ========== 备份导出 / 导入 ========== */
+function toast(msg){
+  const el = document.createElement("div");
+  el.textContent = msg;
+  el.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:99;opacity:0;transition:opacity .2s;max-width:80vw;text-align:center";
+  document.body.appendChild(el);
+  requestAnimationFrame(()=>{ el.style.opacity = "1"; });
+  setTimeout(()=>{
+    el.style.opacity = "0";
+    setTimeout(()=>el.remove(), 320);
+  }, 2400);
+}
+
+function exportData(){
+  const data = {
+    app: "card-storage",
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    cards: state.cards,
+    holdings: state.holdings,
+    decks: state.decks,
+    deckCards: state.deckCards
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const pad = n=>String(n).padStart(2, "0");
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `卡牌备份-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 3000);
+  toast("已开始下载，去浏览器的下载目录查看");
+}
+
+let pendingImport = null;
+
+document.getElementById("btnExport").onclick = exportData;
+
+document.getElementById("btnImport").onclick = ()=>document.getElementById("importFile").click();
+
+document.getElementById("importFile").onchange = async e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const raw = JSON.parse(text);
+    const norm = {
+      cards: Array.isArray(raw) ? raw : (raw.cards || []),
+      holdings: raw.holdings || [],
+      decks: raw.decks || [],
+      deckCards: raw.deckCards || []
+    };
+    if(!norm.cards.length && !norm.decks.length){
+      return alert("这个文件里没有可导入的卡牌或卡组");
+    }
+    pendingImport = norm;
+    document.getElementById("importInfo").textContent =
+      `文件：${file.name}\n卡牌 ${norm.cards.length} 种 · 库存批次 ${norm.holdings.length} 条 · 卡组 ${norm.decks.length} 个`;
+    show("importModal");
+  }catch(err){
+    alert("文件解析失败，请确认选择的是本工具导出的备份 JSON");
+  }finally{
+    e.target.value = "";
+  }
+};
+
+document.getElementById("cancelImport").onclick = ()=>{ pendingImport = null; hide("importModal"); };
+
+async function runImport(mode){
+  const d = pendingImport;
+  if(!d) return;
+
+  if(mode === "replace"){
+    if(!confirm("确定清空本地所有卡牌、库存和卡组？此操作不可撤销。")) return;
+    for(const store of ["cards", "holdings", "decks", "deckCards"]){
+      const rows = await dbAll(store);
+      for(const row of rows) await dbDel(store, row.id);
+    }
+  }
+
+  for(const [store, rows] of [["cards", d.cards], ["holdings", d.holdings], ["decks", d.decks], ["deckCards", d.deckCards]]){
+    for(const row of rows){
+      if(row && row.id) await dbPut(store, row);
+    }
+  }
+
+  pendingImport = null;
+  hide("importModal");
+  await refresh();
+  toast(mode === "replace" ? "已覆盖导入完成" : "合并导入完成");
+}
+
+document.getElementById("mergeImport").onclick = ()=>runImport("merge");
+document.getElementById("replaceImport").onclick = ()=>runImport("replace");
+
+/* ========== 表格事件委托 ========== */
+document.getElementById("cardBody").addEventListener("click", async e=>{
+  const btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const act = btn.dataset.act;
+
+  if(act === "assign") return openAssign(id);
+  if(act === "edit") return openEditCard(id);
+  if(act === "del"){
+    if(!confirm("删除这张卡牌？它的库存批次和在卡组里的记录都会一并清除。")) return;
+    await dbDel("cards", id);
+    for(const h of state.holdings.filter(x=>x.cardId === id)) await dbDel("holdings", h.id);
+    for(const dc of state.deckCards.filter(x=>x.cardId === id)) await dbDel("deckCards", dc.id);
+    await refresh();
+  }
+});
+
+document.getElementById("deckBox").addEventListener("click", async e=>{
+  const btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const act = btn.dataset.act;
+
+  if(act === "shareDeck"){
+    const d = state.decks.find(x=>x.id === id);
+    if(!d) return;
+    if(!confirm("要复制这个卡组的文本吗？\n格式：每行一张「编号_罕贵度」")) return;
+    const txt = buildDeckText(id);
+    if(!txt){ alert("这个卡组还是空的"); return; }
+    await copyText(txt);
+    toast("卡组文本已复制，共 " + txt.split("\n").length + " 行");
+    return;
+  }
+  if(act === "editDeck"){
+    const d = state.decks.find(x=>x.id === id);
+    if(d) openDeckModal(d);
+    return;
+  }
+  if(act === "delDeck"){
+    if(!confirm("删除这个卡组？卡组里的分配记录会清除，卡牌库存不受影响。")) return;
+    await dbDel("decks", id);
+    for(const dc of state.deckCards.filter(x=>x.deckId === id)) await dbDel("deckCards", dc.id);
+    await refresh();
+  }
+});
+
+document.getElementById("search").oninput = ()=>{
+  renderStats();
+  renderCards();
+};
+
+document.getElementById("btnClearFilter").onclick = ()=>{
+  ["hold","type","level","cost","color","series","rarity","owner"].forEach(k=>filter[k].clear());
+  document.getElementById("search").value = "";
+  renderFilters();
+  renderStats();
+  renderCards();
+};
+
+/* ========== 启动 ========== */
+(async ()=>{
+  fillClimaxTypeOptions();
+  await openDB();
+  await refresh();
+})();
+wireNoSuggest();
+wireUpper(document.getElementById("cRarity"));
+(function markManualSeries(){
+  const box = document.getElementById("seriesBox");
+  if(!box) return;
+  box.addEventListener("input", ev=>{
+    const t = ev.target;
+    if(t && t.matches && t.matches(".s-name,.s-abbr")) t.dataset.manual = "1";
+  });
+})();
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
